@@ -1,33 +1,99 @@
 <!doctype html>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UPI Fraud Monitor</title>
-<link rel="stylesheet" href="style.css">
-<h1>UPI Fraud Monitor</h1>
-<p class="muted">Synthetic data only. "Flagged" means the model predicted High risk.</p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UPI Fraud Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="loginPage" class="auth-page">
+    <div class="auth-brand">
+      <div class="brand-mark">U</div>
+      <div>
+        <p class="eyebrow">SECURITY OPERATIONS CENTER</p>
+        <h1>UPI Fraud Monitor</h1>
+        <p class="auth-subtitle">Real-time transaction intelligence and fraud monitoring</p>
+      </div>
+    </div>
+    <form id="login" class="login-card">
+      <div class="login-heading">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h2>Sign in to your workspace</h2>
+        <p class="muted">Use your assigned monitoring account.</p>
+      </div>
+      <label for="username">Username</label>
+      <input id="username" name="username" placeholder="Enter your username" required autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+      <button class="primary login-submit">Sign in <span aria-hidden="true">→</span></button>
+      <p class="security-note">Protected access · Synthetic demonstration data</p>
+      <p id="message" role="alert"></p>
+    </form>
+    <p class="auth-footer">UPI Fraud Monitor <span>·</span> Academic demonstration platform</p>
+  </section>
 
-<form id="login">
-  <input name="username" placeholder="Username" required autocomplete="username">
-  <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
-  <button>Sign in</button>
-</form>
-<p id="message" role="alert"></p>
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark small">U</div>
+        <div><strong>UPI Monitor</strong><small>SECURITY CONSOLE</small></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="dashboardView"><span>▦</span> Overview</button>
+        <button class="nav-item" data-view="transactionsView"><span>⇄</span> Transactions</button>
+        <button class="nav-item admin-nav" data-view="alertsView" hidden><span>⚑</span> Alert history</button>
+        <button class="nav-item admin-nav" data-view="auditView" hidden><span>☷</span> Audit log</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="environment"><span class="status-dot"></span><div><strong>Local environment</strong><small>Demo monitoring active</small></div></div>
+        <button id="signOut" class="signout-button">↪ Sign out</button>
+      </div>
+    </aside>
 
-<main id="app" hidden>
-  <section id="cards"></section>
-  <h2>Risk distribution</h2><div id="chart"></div>
-  <h2>Recent suspicious transactions</h2>
-  <div class="scroll"><table id="recent"></table></div>
-  <div id="admin" hidden><h2>Monitoring</h2><p id="monitor"></p></div>
-  <h2>Search transactions</h2>
-  <form id="search">
-    <input name="q" placeholder="Transaction ID">
-    <input name="user_id" placeholder="User ID">
-    <select name="risk"><option value="">Any risk</option><option>Low</option><option>Medium</option><option>High</option></select>
-    <input name="min_amount" type="number" min="0" placeholder="Min amount">
-    <button>Search</button>
-  </form>
-  <p id="count"></p>
-  <div class="scroll"><table id="results"></table></div>
-  <button id="prev">Previous</button> <button id="next">Next</button>
-</main>
-<script src="app.js"></script>
+    <main class="main-panel">
+      <header class="topbar">
+        <div><p class="eyebrow">SECURITY OPERATIONS / <span id="currentSection">OVERVIEW</span></p><h1 id="pageTitle">Dashboard overview</h1></div>
+        <div class="topbar-right"><span class="live-pill"><i></i> LIVE MONITORING</span><div class="user-chip"><span class="avatar">A</span><span><strong id="userRole">Admin</strong><small>Authenticated session</small></span></div></div>
+      </header>
+      <div class="content-area">
+        <div class="demo-banner"><span class="banner-icon">i</span><span><strong>Demonstration environment</strong> · Synthetic data only. “Flagged” means the model predicted High risk. Do not use for real payment decisions.</span></div>
+
+        <section id="dashboardView" class="view-panel">
+          <div class="section-intro"><div><p class="eyebrow">AT A GLANCE</p><h2>Transaction overview</h2><p class="muted">A live summary of processed transactions and detected risk.</p></div><span class="refresh-label">↻ Auto-refresh every 10 seconds</span></div>
+          <section id="cards" class="metric-grid"></section>
+          <div class="dashboard-grid">
+            <section class="panel risk-panel"><div class="panel-heading"><div><h3>Risk distribution</h3><p class="muted">Transactions by model-assigned risk level</p></div><span class="panel-icon">◒</span></div><div id="chart"></div></section>
+            <section class="panel monitor-panel" id="monitorPanel" hidden><div class="panel-heading"><div><h3>System monitoring</h3><p class="muted">Model and service performance indicators</p></div><span class="panel-icon">⌁</span></div><p id="monitor"></p></section>
+          </div>
+          <section class="panel"><div class="panel-heading"><div><h3>Recent suspicious transactions</h3><p class="muted">Latest transactions classified as high risk</p></div><button class="text-button" data-view-link="transactionsView">View all transactions →</button></div><div class="scroll"><table id="recent"></table></div></section>
+        </section>
+
+        <section id="transactionsView" class="view-panel" hidden>
+          <div class="section-intro"><div><p class="eyebrow">TRANSACTION EXPLORER</p><h2>Transactions</h2><p class="muted">Search, inspect and submit analyst verdicts for transaction records.</p></div></div>
+          <section class="panel"><form id="search" class="filter-bar">
+            <label>Transaction ID<input name="q" placeholder="Search transaction ID"></label>
+            <label>User ID<input name="user_id" placeholder="Search user ID"></label>
+            <label>Risk level<select name="risk"><option value="">Any risk</option><option>Low</option><option>Medium</option><option>High</option></select></label>
+            <label>Minimum amount<input name="min_amount" type="number" min="0" placeholder="₹ Amount"></label>
+            <button class="primary">Search transactions</button>
+          </form><div class="results-meta"><p id="count"></p><div><button id="prev" class="secondary">← Previous</button><button id="next" class="secondary">Next →</button></div></div><div class="scroll"><table id="results"></table></div></section>
+        </section>
+
+        <section id="alertsView" class="view-panel" hidden>
+          <div class="section-intro"><div><p class="eyebrow">THREAT REVIEW</p><h2>Alert history</h2><p class="muted">Review high-risk transactions and track investigation status.</p></div></div>
+          <section class="panel"><div class="panel-heading"><div><h3>High-risk alerts</h3><p class="muted">Alerts persisted by the scoring and alert services.</p></div><span class="live-pill"><i></i> ALERT FEED</span></div><div class="scroll"><table id="alerts"></table></div></section>
+        </section>
+
+        <section id="auditView" class="view-panel" hidden>
+          <div class="section-intro"><div><p class="eyebrow">ACCOUNTABILITY</p><h2>Administrator audit log</h2><p class="muted">A record of administrative actions and authentication events.</p></div></div>
+          <section class="panel"><div class="panel-heading"><div><h3>Recent activity</h3><p class="muted">Latest recorded administrator events.</p></div></div><div class="scroll"><table id="audit"></table></div></section>
+        </section>
+      </div>
+      <footer class="main-footer">UPI Fraud Monitor <span>·</span> Academic demonstration only <span>·</span> Synthetic transaction data</footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

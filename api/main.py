@@ -1,5 +1,6 @@
 """REST API."""
 import math
+import time
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -9,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, select, text
 
-from api.db import Audit, Base, Session, Transaction, User, engine
+from api.db import Alert, Audit, Base, Session, Transaction, User, engine
 from api.schemas import Label, Txn
 from api.security import (audit, check_password, require, secret, seed_users,
                           token_for)
@@ -17,6 +18,7 @@ from api.service import Conflict, as_dict, process
 from fraud.model import FraudModel
 
 state: dict = {}
+login_attempts: dict[str, list[float]] = {}
 
 
 @asynccontextmanager
@@ -49,11 +51,21 @@ def health():
 
 @app.post("/auth/token")
 def login(form: OAuth2PasswordRequestForm = Depends()):
+    # Lightweight per-process throttling for this local demo. Use a shared store
+    # (e.g. Redis) before running multiple API replicas.
+    key = form.username[:64]
+    now_ts = time.monotonic()
+    attempts = [t for t in login_attempts.get(key, []) if now_ts - t < 60]
+    if len(attempts) >= 5:
+        raise HTTPException(429, "Too many login attempts. Try again in one minute.")
     with Session() as session:
         user = session.get(User, form.username)
     if user is None or not check_password(form.password, user.password_hash):
-        audit(form.username[:64], "login_failed")
+        attempts.append(now_ts)
+        login_attempts[key] = attempts
+        audit(key, "login_failed")
         raise HTTPException(401, "Wrong username or password")
+    login_attempts.pop(key, None)
     audit(user.username, "login")
     return {"access_token": token_for(user), "token_type": "bearer", "role": user.role}
 
@@ -158,9 +170,31 @@ def monitoring(user: User = Depends(admin)):
             "amount_drift_psi": psi}
 
 
-@app.get("/audit")
-def audit_log(user: User = Depends(admin)):
+@app.get("/alerts")
+def alerts_log(limit: int = Query(50, ge=1, le=200), user: User = Depends(admin)):
     with Session() as session:
-        rows = session.scalars(select(Audit).order_by(Audit.id.desc()).limit(100))
+        rows = session.scalars(select(Alert).order_by(Alert.id.desc()).limit(limit))
+        return [{"txn_id": r.txn_id, "amount": r.amount, "score": r.score,
+                 "explanation": r.explanation, "status": r.status, "at": r.created_at}
+                for r in rows]
+
+
+@app.patch("/alerts/{txn_id}/status")
+def update_alert(txn_id: str, status: Literal["OPEN", "REVIEWED", "FALSE_POSITIVE"],
+                 user: User = Depends(admin)):
+    with Session() as session:
+        row = session.scalar(select(Alert).where(Alert.txn_id == txn_id))
+        if row is None:
+            raise HTTPException(404, "Alert not found")
+        row.status = status
+        session.commit()
+    audit(user.username, "alert_status", f"{txn_id} status={status}")
+    return {"ok": True, "status": status}
+
+
+@app.get("/audit")
+def audit_log(limit: int = Query(100, ge=1, le=200), user: User = Depends(admin)):
+    with Session() as session:
+        rows = session.scalars(select(Audit).order_by(Audit.id.desc()).limit(limit))
         return [{"user": r.username, "action": r.action, "detail": r.detail,
                  "at": r.created_at} for r in rows]

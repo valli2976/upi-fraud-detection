@@ -4,7 +4,7 @@ import time
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from api.db import Session, Transaction
+from api.db import Alert, Session, Transaction
 from api.schemas import Txn
 from fraud.explain import explain
 from fraud.model import FraudModel
@@ -43,6 +43,9 @@ def process(model: FraudModel, txn: Txn) -> tuple[dict, bool]:
                       latency_ms=(time.perf_counter() - start) * 1000)
     with Session() as session:
         session.add(row)
+        if risk == "High":
+            session.add(Alert(txn_id=data["txn_id"], amount=data["amount"],
+                              score=round(score, 4), explanation=text or ""))
         try:
             session.commit()
         except IntegrityError:  # another worker stored it first

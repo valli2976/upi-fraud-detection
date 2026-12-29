@@ -46,6 +46,17 @@ class User(Base):
     role: Mapped[str]
 
 
+class Alert(Base):
+    __tablename__ = "alerts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    txn_id: Mapped[str] = mapped_column(unique=True, index=True)
+    amount: Mapped[float]
+    score: Mapped[float]
+    explanation: Mapped[str | None]
+    status: Mapped[str] = mapped_column(default="OPEN", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
 class Audit(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)

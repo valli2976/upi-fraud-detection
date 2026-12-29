@@ -3,8 +3,6 @@ import json
 import logging
 import os
 
-from google.api_core.exceptions import AlreadyExists
-from google.cloud import pubsub_v1
 from pydantic import ValidationError
 
 from api.db import Base, engine
@@ -34,6 +32,7 @@ def handle(model, data: bytes, send_alert) -> str:
 
 
 def ensure(create, **kwargs):
+    from google.api_core.exceptions import AlreadyExists
     try:
         create(request=kwargs)
     except AlreadyExists:
@@ -41,6 +40,7 @@ def ensure(create, **kwargs):
 
 
 def main():
+    from google.cloud import pubsub_v1
     logging.basicConfig(level=logging.INFO)
     Base.metadata.create_all(engine)
     model = FraudModel()

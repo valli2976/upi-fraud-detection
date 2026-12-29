@@ -62,3 +62,18 @@ def test_stream_handler(client):
 
     assert handle(model, body, broken) == "nack"  # redelivered, stored only once
     assert count() == 1
+
+
+def test_alert_history_is_admin_only_and_status_is_audited(client, admin, analyst):
+    from worker.alert_service import store_alert
+
+    payload = {"txn_id": "alert-1", "amount": 25000, "score": 0.97,
+               "explanation": "Unusual amount and new payee"}
+    assert store_alert(payload) is True
+    assert store_alert(payload) is False
+    assert client.get("/alerts", headers=analyst).status_code == 403
+    assert client.get("/alerts", headers=admin).json()[0]["txn_id"] == "alert-1"
+    updated = client.patch("/alerts/alert-1/status?status=REVIEWED", headers=admin)
+    assert updated.status_code == 200
+    assert client.get("/alerts", headers=admin).json()[0]["status"] == "REVIEWED"
+    assert any(a["action"] == "alert_status" for a in client.get("/audit", headers=admin).json())

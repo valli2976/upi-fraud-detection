@@ -1,4 +1,4 @@
-x-app: &app
+﻿x-app: &app
   build: .
   image: upi-fraud-app
   restart: unless-stopped
@@ -27,7 +27,7 @@ services:
     <<: *app
     depends_on:
       db: {condition: service_healthy}
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:8001:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -72,8 +72,10 @@ services:
     profiles: [streaming]
     command: python -m worker.alert_service
     environment:
+      <<: *env
       PUBSUB_EMULATOR_HOST: pubsub:8085
     depends_on:
+      db: {condition: service_healthy}
       pubsub: {condition: service_healthy}
 
 volumes:
