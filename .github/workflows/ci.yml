@@ -1,0 +1,36 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_PASSWORD: ci-only, POSTGRES_DB: fraud_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:ci-only@localhost:5432/fraud_test
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/make_env.py
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - run: curl --fail http://127.0.0.1:3000/api/health
+      - name: Streaming end to end
+        run: |
+          docker compose --profile streaming up -d --wait --wait-timeout 300
+          sleep 20
+          docker compose --profile streaming exec -T scorer python -m gcp.publisher --n 20
+          sleep 20
+          docker compose exec -T db psql -U fraud -d fraud -tAc "select count(*) from transactions" | grep -qx 20
+      - if: failure()
+        run: docker compose --profile streaming logs

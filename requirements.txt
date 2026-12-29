@@ -1,0 +1,15 @@
+tensorflow-cpu==2.22.1; sys_platform == "linux"
+tensorflow==2.22.1; sys_platform != "linux"
+xgboost-cpu==3.5.0; sys_platform == "linux"
+xgboost==3.5.0; sys_platform != "linux"
+scikit-learn==1.10.0
+shap==0.54.1
+joblib==1.6.0
+numpy==2.4.6
+fastapi==0.169.1
+uvicorn==0.58.0
+python-multipart
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.11
+PyJWT==2.15.1
+google-cloud-pubsub==2.44.1

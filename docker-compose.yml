@@ -1,0 +1,80 @@
+x-app: &app
+  build: .
+  image: upi-fraud-app
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://fraud:${POSTGRES_PASSWORD:?run scripts/make_env.py}@db:5432/fraud
+    JWT_SECRET: ${JWT_SECRET:?run scripts/make_env.py}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fraud
+      POSTGRES_DB: fraud
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/make_env.py}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraud -d fraud"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    <<: *app
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 10
+      start_period: 40s
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:3000:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/health"]
+      interval: 10s
+      retries: 5
+
+  # Optional streaming: docker compose --profile streaming up
+  pubsub:
+    profiles: [streaming]
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=local-project
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8085"]
+      interval: 5s
+      retries: 30
+
+  scorer:
+    <<: *app
+    profiles: [streaming]
+    command: python -m worker.consumer
+    environment:
+      <<: *env
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+    depends_on:
+      db: {condition: service_healthy}
+      backend: {condition: service_healthy}
+      pubsub: {condition: service_healthy}
+
+  alerts:
+    <<: *app
+    profiles: [streaming]
+    command: python -m worker.alert_service
+    environment:
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+    depends_on:
+      pubsub: {condition: service_healthy}
+
+volumes:
+  pgdata:

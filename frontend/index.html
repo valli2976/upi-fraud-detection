@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPI Fraud Monitor</title>
+<link rel="stylesheet" href="style.css">
+<h1>UPI Fraud Monitor</h1>
+<p class="muted">Synthetic data only. "Flagged" means the model predicted High risk.</p>
+
+<form id="login">
+  <input name="username" placeholder="Username" required autocomplete="username">
+  <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
+  <button>Sign in</button>
+</form>
+<p id="message" role="alert"></p>
+
+<main id="app" hidden>
+  <section id="cards"></section>
+  <h2>Risk distribution</h2><div id="chart"></div>
+  <h2>Recent suspicious transactions</h2>
+  <div class="scroll"><table id="recent"></table></div>
+  <div id="admin" hidden><h2>Monitoring</h2><p id="monitor"></p></div>
+  <h2>Search transactions</h2>
+  <form id="search">
+    <input name="q" placeholder="Transaction ID">
+    <input name="user_id" placeholder="User ID">
+    <select name="risk"><option value="">Any risk</option><option>Low</option><option>Medium</option><option>High</option></select>
+    <input name="min_amount" type="number" min="0" placeholder="Min amount">
+    <button>Search</button>
+  </form>
+  <p id="count"></p>
+  <div class="scroll"><table id="results"></table></div>
+  <button id="prev">Previous</button> <button id="next">Next</button>
+</main>
+<script src="app.js"></script>

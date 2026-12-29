@@ -1,0 +1,11 @@
+body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:70rem;padding:0 1rem;color:#1c2330}
+.muted{color:#667}#message{color:#b00020}
+#cards{display:flex;gap:1rem;flex-wrap:wrap}
+.card{border:1px solid #d8dce3;border-radius:8px;padding:1rem;min-width:10rem}
+.card b{display:block;font-size:1.6rem}
+.bar{display:flex;align-items:center;gap:.5rem;margin:.3rem 0}.bar span{width:9rem}
+.bar i{display:block;height:1rem;border-radius:4px}
+.Low{background:#3a8f5c}.Medium{background:#c98a10}.High{background:#c0392b}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:.5rem 0}
+td,th{border-bottom:1px solid #e3e6eb;padding:.4rem;text-align:left;font-size:.9rem}
+input,select,button{padding:.45rem;margin:.2rem 0}
